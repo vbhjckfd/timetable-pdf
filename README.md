@@ -14,6 +14,9 @@ timetables. It fetches pages from
 | `GET /:code/schedule.pdf` | One route's timetable at the stop, A4 landscape (297×210 mm). `?route=T08` picks the route (one route name, as timetable-offline spells it; without it upstream picks the stop's first route, and an unknown route is a 404). Downloads as `<code>-schedule-<route>.pdf`. |
 | `GET /:code/panel.pdf` | The plate inside the shelter, 4000×300 mm; `?length=4` gives the 3000 mm plate for 4 m shelters. The page is sized from the SVG's own viewBox, so the plate length is decided in timetable-offline; it is 0.5 mm short of the viewBox's height, since wkhtmltopdf paints about a point less than the page it rounds up to, and this keeps the plate edge to edge on one page. Downloads as `<code>-panel.pdf`. |
 
+Every endpoint takes `?inline` (any value, e.g. `?inline=1`) to open the PDF in
+the browser's viewer instead of downloading it; the filename is kept for saving.
+
 `:code` is the stop code printed on the stop sign (e.g. `707`); it must match
 `[A-Za-z0-9_-]{1,32}`, anything else is a 404.
 

@@ -139,7 +139,10 @@ class App < Sinatra::Base
       # outlive an edit to the route list, or to the stop's routes upstream.
       cache_control :no_store
       content_type 'application/pdf'
-      send_file(file_path, :disposition => 'attachment', :filename => filename)
+      # ?inline opens the PDF in the browser's viewer instead of downloading it;
+      # the filename still applies when the viewer saves it.
+      disposition = params.key?('inline') ? 'inline' : 'attachment'
+      send_file(file_path, :disposition => disposition, :filename => filename)
     end
   end
 
