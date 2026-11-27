@@ -96,7 +96,9 @@ class App < Sinatra::Base
       fitted = page.nil? && view_box.size == 4
       page ||= ['--page-width', "#{view_box[2]}mm", '--page-height', "#{view_box[3] - 0.5}mm"] if fitted
       background = fitted && svg[/<rect\b[^>]*?\sfill="(#\h{3}(?:\h{3})?)"/m, 1]
-      page_css = fitted ? "height:100%;overflow:hidden;#{"background:#{background}" if background}" : ''
+      # A fixed page that matches the drawing's aspect (the A4 schedule) spills the
+      # same way, so every page is clipped.
+      page_css = "height:100%;overflow:hidden;#{"background:#{background}" if background}"
       svg = svg.sub(/<svg\b([^>]*?)\swidth="[^"]*"\s+height="[^"]*"/m, '<svg\\1 width="100%" height="100%"')
       # Absolute badge URLs rather than a <base>: a <base> would also re-root the
       # drawing's url(#...) gradient and clip references, and they would stop resolving.
@@ -170,6 +172,23 @@ class App < Sinatra::Base
     url = offline_url("/#{stop_code}/schema")
 
     svg_pdf(stop_code, url, 'schema', SCHEMA_PAGE, "#{stop_code}-schema.pdf")
+  end
+
+  # One route's timetable at the stop, an A4 landscape sheet. The SVG's viewBox is
+  # in pixels at 300 dpi (3508x2480), not mm, so the page is fixed rather than
+  # sized from it. Without `route` timetable-offline picks the stop's first route.
+  SCHEDULE_PAGE = %w[--page-width 297mm --page-height 210mm].freeze
+  ROUTE_NAME = /\A[[:alnum:]]{1,16}\z/.freeze
+
+  get '/:code/schedule.pdf' do
+    stop_code = stop_code!
+    route = params['route'].to_s.dup.force_encoding(Encoding::UTF_8)
+    halt 400, 'Bad route parameter' unless route.empty? || (route.valid_encoding? && ROUTE_NAME.match?(route))
+
+    url = offline_url("/#{stop_code}/schedule", route.empty? ? {} : { 'route' => route })
+    filename = route.empty? ? "#{stop_code}-schedule.pdf" : "#{stop_code}-schedule-#{route}.pdf"
+
+    svg_pdf(stop_code, url, 'schedule', SCHEDULE_PAGE, filename)
   end
 
   # The plate inside the shelter, 4000x300 mm (3000 with ?length=4, for a 4 m

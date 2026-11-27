@@ -11,6 +11,7 @@ timetables. It fetches pages from
 | --- | --- |
 | `GET /:code.pdf` | Stop timetable, 460×310 mm page. Downloads as `<code>.pdf`. |
 | `GET /:code/schema.pdf` | Network schema poster for the stop, fitted to A1 height (691.4×594 mm). Downloads as `<code>-schema.pdf`. |
+| `GET /:code/schedule.pdf` | One route's timetable at the stop, A4 landscape (297×210 mm). `?route=T08` picks the route (one route name, as timetable-offline spells it; without it upstream picks the stop's first route, and an unknown route is a 404). Downloads as `<code>-schedule-<route>.pdf`. |
 | `GET /:code/panel.pdf` | The plate inside the shelter, 4000×300 mm; `?length=4` gives the 3000 mm plate for 4 m shelters. The page is sized from the SVG's own viewBox, so the plate length is decided in timetable-offline; it is 0.5 mm short of the viewBox's height, since wkhtmltopdf paints about a point less than the page it rounds up to, and this keeps the plate edge to edge on one page. Downloads as `<code>-panel.pdf`. |
 
 `:code` is the stop code printed on the stop sign (e.g. `707`); it must match
@@ -39,9 +40,9 @@ curl -o 707-panel.pdf 'http://localhost:4567/707/panel.pdf?length=4'
 
 - `200` — the PDF, sent with `Cache-Control: no-store` so Cloudflare does not
   hold stale timetables at the edge.
-- `400` — bad override or `length` parameter, or upstream rejected the stop
-  (schema and panel).
-- `404` — invalid stop code, or upstream has no such stop (schema and panel).
+- `400` — bad override, `route` or `length` parameter, or upstream rejected the stop
+  (schema, schedule and panel).
+- `404` — invalid stop code, or upstream has no such stop or route.
 - `502` — upstream fetch or PDF generation failed.
 
 Generated files are cached in `/tmp`, keyed by stop code, kind and a hash of
