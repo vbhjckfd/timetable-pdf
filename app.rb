@@ -29,13 +29,6 @@ class App < Sinatra::Base
   # every stop that later closes turns into a crawl error in Search Console.
   before do
     headers 'X-Robots-Tag' => 'noindex, nofollow'
-
-    # Facebook tags every shared link with a unique ?fbclid=, so each click is a
-    # new URL to Cloudflare. Send it to the same link without the tag.
-    if params.key?('fbclid')
-      query = request.query_string.split('&').reject { |pair| pair.split('=', 2).first == 'fbclid' }.join('&')
-      redirect "#{request.path}#{"?#{query}" unless query.empty?}", 301
-    end
   end
 
   helpers do
