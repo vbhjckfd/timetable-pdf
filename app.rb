@@ -147,6 +147,7 @@ class App < Sinatra::Base
       # header of our own the edge holds a stop's PDF for a day — long enough to
       # outlive an edit to the route list, or to the stop's routes upstream.
       cache_control :no_store
+      headers 'Cache-Tag' => 'pdf'
       content_type 'application/pdf'
       # ?inline opens the PDF in the browser's viewer instead of downloading it;
       # the filename still applies when the viewer saves it.
