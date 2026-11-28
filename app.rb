@@ -27,7 +27,16 @@ class App < Sinatra::Base
 
   # PDFs are print artefacts, not pages: keep them out of the search index, or
   # every stop that later closes turns into a crawl error in Search Console.
-  before { headers 'X-Robots-Tag' => 'noindex, nofollow' }
+  before do
+    headers 'X-Robots-Tag' => 'noindex, nofollow'
+
+    # Facebook tags every shared link with a unique ?fbclid=, so each click is a
+    # new URL to Cloudflare. Send it to the same link without the tag.
+    if params.key?('fbclid')
+      query = request.query_string.split('&').reject { |pair| pair.split('=', 2).first == 'fbclid' }.join('&')
+      redirect "#{request.path}#{"?#{query}" unless query.empty?}", 301
+    end
+  end
 
   helpers do
     def stop_code!
