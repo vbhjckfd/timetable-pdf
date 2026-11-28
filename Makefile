@@ -3,7 +3,7 @@ SERVICE ?= timetable-pdf
 REGION  ?= europe-north1
 IMAGE   ?= $(REGION)-docker.pkg.dev/$(PROJECT)/timetable/$(SERVICE):latest
 
-.PHONY: build deploy
+.PHONY: build deploy clear-cache
 
 build:
 	./build.sh
@@ -19,3 +19,9 @@ deploy: build
 	gcloud run services describe $(SERVICE) \
 		--project $(PROJECT) --region $(REGION) \
 		--format 'value(status.url,status.latestReadyRevisionName)'
+	$(MAKE) clear-cache
+
+# Purge only responses tagged Cache-Tag: pdf; a full purge would drop other hosts in the zone.
+CLOUDFLARE_CACHE_CLEAR_URL ?= https://drop-cloudflare-cache-1041251696619.us-central1.run.app
+clear-cache:
+	curl -sS "$(CLOUDFLARE_CACHE_CLEAR_URL)?tags=pdf"
