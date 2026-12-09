@@ -21,7 +21,7 @@ deploy: build
 		--format 'value(status.url,status.latestReadyRevisionName)'
 	$(MAKE) clear-cache
 
-# Purge only responses tagged Cache-Tag: pdf; a full purge would drop other hosts in the zone.
+# Purge responses tagged Cache-Tag: svg and pdf (both services share the zone); a full purge would drop other hosts in the zone.
 CLOUDFLARE_CACHE_CLEAR_URL ?= https://drop-cloudflare-cache-1041251696619.us-central1.run.app
 clear-cache:
-	curl -sS "$(CLOUDFLARE_CACHE_CLEAR_URL)?tags=pdf"
+	for tag in svg pdf; do curl -sS "$(CLOUDFLARE_CACHE_CLEAR_URL)?tags=$$tag"; done
