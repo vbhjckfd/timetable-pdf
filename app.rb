@@ -66,7 +66,7 @@ class App < Sinatra::Base
 
     # Fetches a drawing from timetable-offline and prints it as a one-page PDF. A
     # nil page means "as big as the SVG's viewBox, taken as mm".
-    def svg_pdf(stop_code, url, kind, page, filename)
+    def svg_pdf(stop_code, url, kind, page, filename, missing: 'Немає такої зупинки')
       file_path = pdf_path(stop_code, url, kind)
 
       uri = URI(url)
@@ -75,10 +75,10 @@ class App < Sinatra::Base
           http.get(uri.request_uri)
         end
       rescue StandardError => e
-        warn "#{kind} fetch failed for stop #{stop_code}: #{e.class}: #{e.message}"
+        warn "#{kind} fetch failed for #{stop_code}: #{e.class}: #{e.message}"
         halt 502, 'Не вдалося отримати схему'
       end
-      halt response.code.to_i, 'Немає такої зупинки' if %w[400 404].include?(response.code)
+      halt response.code.to_i, missing if %w[400 404].include?(response.code)
       halt 502, 'Не вдалося отримати схему' unless response.is_a?(Net::HTTPSuccess)
 
       svg = response.body.force_encoding(Encoding::UTF_8)
@@ -209,6 +209,19 @@ class App < Sinatra::Base
     url = offline_url("/#{stop_code}/panel", length.empty? ? {} : { 'length' => length })
 
     svg_pdf(stop_code, url, 'panel', nil, "#{stop_code}-panel.pdf")
+  end
+
+  # The line diagram inside the vehicle, 1000x260 mm or `length` mm long. Sized from the
+  # SVG's viewBox like the panel, so timetable-offline decides the length.
+  get '/route/:name.pdf' do
+    route = params['name'].to_s.dup.force_encoding(Encoding::UTF_8)
+    halt 404 unless route.valid_encoding? && ROUTE_NAME.match?(route)
+    length = params['length'].to_s
+    halt 400, 'Bad length parameter' unless length.empty? || /\A\d{1,4}\z/.match?(length)
+
+    url = offline_url("/route/#{URI.encode_www_form_component(route)}", length.empty? ? {} : { 'length' => length })
+
+    svg_pdf(route, url, 'route', nil, "route-#{route}.pdf", missing: 'Немає такого маршруту')
   end
 end
 
