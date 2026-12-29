@@ -211,17 +211,23 @@ class App < Sinatra::Base
     svg_pdf(stop_code, url, 'panel', nil, "#{stop_code}-panel.pdf")
   end
 
-  # The line diagram inside the vehicle, 710x230 mm or `length` mm long. Sized from the
-  # SVG's viewBox like the panel, so timetable-offline decides the length.
+  # The line diagram inside the vehicle, 230 mm high. Sized from the SVG's viewBox like the
+  # panel, so timetable-offline decides the length. `length` sets it in mm; `stops=key` keeps
+  # only a long line's key stops.
   get '/route/:name.pdf' do
     route = params['name'].to_s.dup.force_encoding(Encoding::UTF_8)
     halt 404 unless route.valid_encoding? && ROUTE_NAME.match?(route)
     length = params['length'].to_s
     halt 400, 'Bad length parameter' unless length.empty? || /\A\d{1,4}\z/.match?(length)
 
-    url = offline_url("/route/#{URI.encode_www_form_component(route)}", length.empty? ? {} : { 'length' => length })
+    stops = params['stops'].to_s
+    halt 400, 'Bad stops parameter' unless ['', 'key'].include?(stops)
 
-    svg_pdf(route, url, 'route', nil, "route-#{route}.pdf", missing: 'Немає такого маршруту')
+    query = { 'length' => length, 'stops' => stops }.reject { |_, value| value.empty? }
+    url = offline_url("/route/#{URI.encode_www_form_component(route)}", query)
+    filename = stops.empty? ? "route-#{route}.pdf" : "route-#{route}-key.pdf"
+
+    svg_pdf(route, url, 'route', nil, filename, missing: 'Немає такого маршруту')
   end
 end
 
