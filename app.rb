@@ -211,7 +211,7 @@ class App < Sinatra::Base
     svg_pdf(stop_code, url, 'panel', nil, "#{stop_code}-panel.pdf")
   end
 
-  # The line diagram inside the vehicle, 1000x260 mm or `length` mm long. Sized from the
+  # The line diagram inside the vehicle, 710x230 mm or `length` mm long. Sized from the
   # SVG's viewBox like the panel, so timetable-offline decides the length.
   get '/route/:name.pdf' do
     route = params['name'].to_s.dup.force_encoding(Encoding::UTF_8)
